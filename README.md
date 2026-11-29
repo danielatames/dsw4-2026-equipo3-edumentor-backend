@@ -5,16 +5,20 @@ Spring Boot 3, Spring Data JPA, Spring Security + JWT y H2.
 
 ## Requisitos
 - JDK 21
-- Maven 3.9+
+- Maven 3.9+ (o el wrapper incluido: `./mvnw` en Linux/macOS, `mvnw.cmd` en Windows)
 
 ## Ejecución local
     mvn spring-boot:run
 
-La API queda en http://localhost:8080.
+Cuando la consola muestre `Started EdumentorApplication`, la API queda en http://localhost:8080.
 La base de datos H2 es en memoria: se crea y se precarga con los usuarios de prueba cada vez que arranca.
+Los datos se pierden al detener la aplicación.
 
 Consola H2: http://localhost:8080/h2-console
 (JDBC URL `jdbc:h2:mem:edumentor`, usuario `sa`, contraseña vacía).
+
+## Pruebas unitarias
+    mvn test
 
 ## Credenciales de prueba
 | Rol | Correo | Contraseña |
@@ -42,6 +46,8 @@ El rol COORDINADOR no puede autorregistrarse.
   `DELETE /sesiones/{id}/recursos/{recursoId}` (TUTOR de la sesión).
 - Evaluaciones: `POST /sesiones/{id}/evaluacion` (ESTUDIANTE de la sesión concluida),
   `GET /sesiones/{id}/evaluacion` y `GET /tutores/{id}/calificacion`.
+
+La lista completa de endpoints (incluidos materias y disponibilidad) está en `docs/openapi.yaml`.
 
 ## Estados de la sesión
 El ciclo de vida del enunciado se implementa con nombres en español:
