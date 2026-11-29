@@ -983,8 +983,10 @@ components:
           example: 1
         fechaHora:
           type: string
-          format: date-time
-          description: Inicio de la sesión, sin zona horaria (hora de Costa Rica)
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$'
+          description: >
+            Inicio de la sesión en formato ISO-8601 local (yyyy-MM-ddTHH:mm:ss),
+            sin zona horaria (hora de Costa Rica)
           example: '2026-12-01T08:00:00'
         duracionMinutos:
           type: integer
