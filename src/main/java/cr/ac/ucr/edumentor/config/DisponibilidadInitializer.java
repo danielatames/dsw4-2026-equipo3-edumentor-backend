@@ -11,11 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
-/**
- * Precarga bloques de disponibilidad para el tutor de prueba.
- * Se ejecuta con ApplicationReadyEvent, es decir, después de DataInitializer,
- * para asegurar que el tutor ya exista.
- */
+
 @Component
 public class DisponibilidadInitializer {
 

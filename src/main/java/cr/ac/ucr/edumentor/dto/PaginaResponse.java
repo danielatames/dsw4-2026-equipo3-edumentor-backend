@@ -5,10 +5,7 @@ import org.springframework.data.domain.Page;
 import java.util.List;
 import java.util.function.Function;
 
-/**
- * Respuesta paginada genérica. Se usa en lugar de devolver el Page de Spring
- * directamente para que el JSON tenga una forma simple y estable.
- */
+
 public record PaginaResponse<T>(List<T> contenido, int pagina, int tamano,
                                 long totalElementos, int totalPaginas) {
 

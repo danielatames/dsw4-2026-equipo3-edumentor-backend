@@ -23,8 +23,7 @@ public class SesionTutoriaController {
         this.sesiones = sesiones;
     }
 
-    // Lista según el rol de quien consulta (el servicio decide qué le toca ver).
-    // El parámetro estado es opcional: /sesiones?estado=ACEPTADA
+  
     @GetMapping
     public List<SesionResponse> listar(@RequestParam(required = false) EstadoSesion estado,
                                        Authentication authentication) {
@@ -37,7 +36,6 @@ public class SesionTutoriaController {
     }
 
     // Solo el ESTUDIANTE puede pedir una sesión.
-    // authentication.getName() es el email que viene dentro del JWT.
     @PostMapping
     @PreAuthorize("hasRole('ESTUDIANTE')")
     public ResponseEntity<SesionResponse> solicitar(@Valid @RequestBody SesionRequest req,

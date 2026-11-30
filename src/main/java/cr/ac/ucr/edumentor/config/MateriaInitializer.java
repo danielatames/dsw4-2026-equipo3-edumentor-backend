@@ -5,10 +5,6 @@ import cr.ac.ucr.edumentor.repository.MateriaRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-/**
- * Precarga un catálogo pequeño de materias para pruebas,
- * igual que DataInitializer lo hace con los usuarios.
- */
 @Component
 public class MateriaInitializer implements CommandLineRunner {
 

@@ -37,7 +37,7 @@ public class DisponibilidadTutorService {
         this.usuarios = usuarios;
     }
 
-    // ---------- Consultas ----------
+   
 
     @Transactional(readOnly = true)
     public List<DisponibilidadResponse> listarActivas() {
@@ -59,7 +59,7 @@ public class DisponibilidadTutorService {
         return aRespuesta(disponibilidades.findByTutorId(tutor.getId()));
     }
 
-    // ---------- Escritura (solo el tutor dueño) ----------
+
 
     @Transactional
     public DisponibilidadResponse crear(String emailTutor, DisponibilidadRequest req) {
@@ -100,14 +100,7 @@ public class DisponibilidadTutorService {
         return DisponibilidadResponse.de(disponibilidades.save(d));
     }
 
-    // ---------- Contrato para SesionTutoria (Persona 3) ----------
 
-    /**
-     * Indica si la sesión [fechaHora, fechaHora + duracion) cabe completa dentro
-     * de algún bloque activo del tutor ese día de la semana.
-     * Solo revisa el horario del tutor; los traslapes con otras sesiones
-     * los valida el servicio de sesiones.
-     */
     @Transactional(readOnly = true)
     public boolean estaDisponible(Long tutorId, LocalDateTime fechaHora, int duracionMinutos) {
         if (duracionMinutos <= 0) {
@@ -124,7 +117,7 @@ public class DisponibilidadTutorService {
                 .anyMatch(b -> !inicio.isBefore(b.getHoraInicio()) && !fin.isAfter(b.getHoraFin()));
     }
 
-    // ---------- Reglas de negocio ----------
+
 
     private void validarHorario(LocalTime inicio, LocalTime fin) {
         if (!fin.isAfter(inicio)) {
@@ -132,10 +125,7 @@ public class DisponibilidadTutorService {
         }
     }
 
-    /**
-     * Dos rangos [inicioA, finA) y [inicioB, finB) se solapan si
-     * inicioA < finB y inicioB < finA. Bloques contiguos (8-10 y 10-12) sí se permiten.
-     */
+   
     private void validarSinSolape(Long tutorId, DayOfWeek dia, LocalTime inicio, LocalTime fin,
                                   Long idExcluido) {
         for (DisponibilidadTutor b : disponibilidades.findByTutorIdAndDiaSemanaAndEstaActivoTrue(tutorId, dia)) {

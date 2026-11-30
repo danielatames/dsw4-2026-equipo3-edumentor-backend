@@ -1,6 +1,5 @@
 package cr.ac.ucr.edumentor.model;
 
-// Estados por los que pasa una sesión de tutoría (máquina de estados).
 public enum EstadoSesion {
     SOLICITADA,
     ACEPTADA,
@@ -10,7 +9,6 @@ public enum EstadoSesion {
     CONCLUIDA,
     EVALUADA;
 
-    // Devuelve true si desde este estado se permite pasar al estado destino.
     public boolean puedePasarA(EstadoSesion destino) {
         return switch (this) {
             case SOLICITADA -> destino == ACEPTADA || destino == RECHAZADA || destino == CANCELADA;
@@ -21,9 +19,7 @@ public enum EstadoSesion {
         };
     }
 
-    // Las sesiones en estos estados "ocupan" el horario, por eso cuentan para los
-    // traslapes.
-    // Las rechazadas, canceladas y concluidas ya no bloquean a nadie.
+  
     public boolean ocupaHorario() {
         return this == SOLICITADA || this == ACEPTADA || this == EN_CURSO;
     }

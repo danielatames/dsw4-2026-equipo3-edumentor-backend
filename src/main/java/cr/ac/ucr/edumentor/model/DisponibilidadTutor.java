@@ -13,13 +13,11 @@ public class DisponibilidadTutor {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Muchos bloques pertenecen a un mismo tutor (N:1 con Usuario).
-    // LAZY: el tutor solo se carga cuando se necesita.
+   
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tutor_id", nullable = false)
     private Usuario tutor;
 
-    // DayOfWeek es el enum estándar de Java (MONDAY ... SUNDAY).
     @Enumerated(EnumType.STRING)
     @Column(name = "dia_semana", nullable = false, length = 10)
     private DayOfWeek diaSemana;

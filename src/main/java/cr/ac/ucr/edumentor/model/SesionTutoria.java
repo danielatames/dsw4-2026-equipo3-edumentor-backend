@@ -22,13 +22,11 @@ public class SesionTutoria {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // El estudiante que pidió la sesión (N:1 con Usuario).
-    // LAZY para que no se cargue el usuario si no se necesita.
+   
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "estudiante_id", nullable = false)
     private Usuario estudiante;
 
-    // El tutor que la va a atender (N:1 con Usuario).
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tutor_id", nullable = false)
     private Usuario tutor;
@@ -37,7 +35,6 @@ public class SesionTutoria {
     @JoinColumn(name = "materia_id", nullable = false)
     private Materia materia;
 
-    // Fecha y hora de inicio. El fin se calcula con la duración.
     @Column(name = "fecha_hora", nullable = false)
     private LocalDateTime fechaHora;
 
@@ -48,7 +45,6 @@ public class SesionTutoria {
     @Column(nullable = false, length = 20)
     private EstadoSesion estado = EstadoSesion.SOLICITADA;
 
-    // VIRTUAL o PRESENCIAL. Se guarda como texto para que la BD sea legible.
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Modalidad modalidad;
@@ -59,7 +55,6 @@ public class SesionTutoria {
     @Column(name = "fecha_creacion", nullable = false)
     private LocalDateTime fechaCreacion;
 
-    // Hora en que termina la sesión. No se guarda en la BD, se calcula.
     public LocalDateTime getFechaFin() {
         return fechaHora.plusMinutes(duracionMinutos);
     }

@@ -26,10 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Prueba unitaria del servicio: los repositorios son "mocks" (objetos falsos de Mockito),
- * así se prueba solo la lógica de negocio, sin base de datos ni Spring.
- */
+
 @ExtendWith(MockitoExtension.class)
 class DisponibilidadTutorServiceTest {
 
@@ -58,32 +55,26 @@ class DisponibilidadTutorServiceTest {
 
     @Test
     void crearRechazaBloqueQueSeSolapaConOtro() {
-        // Dado: el tutor ya tiene el lunes de 08:00 a 10:00
         when(usuarios.findByEmail(EMAIL)).thenReturn(Optional.of(tutor));
         when(disponibilidades.findByTutorIdAndDiaSemanaAndEstaActivoTrue(1L, DayOfWeek.MONDAY))
                 .thenReturn(List.of(bloque(10L, DayOfWeek.MONDAY, "08:00", "10:00")));
 
-        // Cuando: intenta agregar el lunes de 09:00 a 11:00
         var req = new DisponibilidadRequest(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(11, 0));
 
-        // Entonces: se rechaza y no se guarda nada
         assertThrows(ConflictoNegocioException.class, () -> servicio.crear(EMAIL, req));
         verify(disponibilidades, never()).save(any());
     }
 
     @Test
     void crearAceptaBloqueContiguoSinSolape() {
-        // Dado: el tutor ya tiene el lunes de 08:00 a 10:00
         when(usuarios.findByEmail(EMAIL)).thenReturn(Optional.of(tutor));
         when(disponibilidades.findByTutorIdAndDiaSemanaAndEstaActivoTrue(1L, DayOfWeek.MONDAY))
                 .thenReturn(List.of(bloque(10L, DayOfWeek.MONDAY, "08:00", "10:00")));
         when(disponibilidades.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        // Cuando: agrega el lunes de 10:00 a 12:00 (empieza justo cuando termina el otro)
         var req = new DisponibilidadRequest(DayOfWeek.MONDAY, LocalTime.of(10, 0), LocalTime.of(12, 0));
         DisponibilidadResponse r = servicio.crear(EMAIL, req);
 
-        // Entonces: se guarda correctamente
         assertEquals(LocalTime.of(10, 0), r.horaInicio());
         assertTrue(r.estaActivo());
         verify(disponibilidades).save(any());
@@ -100,7 +91,6 @@ class DisponibilidadTutorServiceTest {
 
     @Test
     void estaDisponibleSoloSiLaSesionCabeCompletaEnUnBloque() {
-        // El lunes 23/11/2026 el tutor atiende de 08:00 a 10:00
         when(disponibilidades.findByTutorIdAndDiaSemanaAndEstaActivoTrue(1L, DayOfWeek.MONDAY))
                 .thenReturn(List.of(bloque(10L, DayOfWeek.MONDAY, "08:00", "10:00")));
 

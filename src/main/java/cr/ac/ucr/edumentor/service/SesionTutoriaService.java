@@ -27,10 +27,8 @@ import java.util.Set;
 @Service
 public class SesionTutoriaService {
 
-    // Horas mínimas de anticipación para poder cancelar una sesión.
     private static final long HORAS_MINIMAS_CANCELACION = 2;
 
-    // Estados que bloquean el horario (los que cuentan para los traslapes).
     private static final Set<EstadoSesion> ESTADOS_QUE_OCUPAN = EnumSet.of(
             EstadoSesion.SOLICITADA, EstadoSesion.ACEPTADA, EstadoSesion.EN_CURSO);
 
@@ -52,10 +50,6 @@ public class SesionTutoriaService {
         this.reloj = reloj;
     }
 
-    // ---------- Consultas ----------
-
-    // Cada rol ve cosas distintas: el estudiante sus solicitudes, el tutor las que le piden
-    // y el coordinador todas. El filtro por estado es opcional (si viene null se devuelven todas).
     @Transactional(readOnly = true)
     public List<SesionResponse> listar(String email, EstadoSesion estado) {
         Usuario usuario = buscarUsuario(email);
@@ -74,7 +68,6 @@ public class SesionTutoriaService {
     public SesionResponse obtener(String email, Long id) {
         Usuario usuario = buscarUsuario(email);
         SesionTutoria s = buscarSesion(id);
-        // El coordinador ve todo; los demás solo las sesiones donde participan.
         boolean participa = esElEstudiante(s, email) || esElTutor(s, email);
         if (usuario.getRol() != Rol.COORDINADOR && !participa) {
             throw new ReglaNegocioException(HttpStatus.FORBIDDEN, "No tiene acceso a esta sesión");
@@ -82,7 +75,7 @@ public class SesionTutoriaService {
         return SesionResponse.de(s);
     }
 
-    // ---------- Solicitar (solo estudiantes) ----------
+
 
     @Transactional
     public SesionResponse solicitar(String emailEstudiante, SesionRequest req) {
@@ -92,7 +85,6 @@ public class SesionTutoriaService {
                     "Solo los estudiantes pueden solicitar sesiones");
         }
 
-        // La sesión tiene que ser a futuro
         if (!req.fechaHora().isAfter(LocalDateTime.now(reloj))) {
             throw new ReglaNegocioException("La sesión debe ser en una fecha y hora futura");
         }
@@ -106,12 +98,10 @@ public class SesionTutoriaService {
         LocalDateTime inicio = req.fechaHora();
         LocalDateTime fin = inicio.plusMinutes(req.duracionMinutos());
 
-        // 1) La sesión tiene que caber en un bloque de disponibilidad del tutor.
         if (!disponibilidades.estaDisponible(tutor.getId(), inicio, req.duracionMinutos())) {
             throw new ReglaNegocioException("El tutor no tiene disponibilidad en ese horario");
         }
 
-        // 2) No puede chocar con otra sesión del tutor ni del estudiante.
         validarSinTraslape(tutor.getId(), estudiante.getId(), inicio, fin);
 
         SesionTutoria s = new SesionTutoria();
@@ -127,9 +117,7 @@ public class SesionTutoriaService {
         return SesionResponse.de(sesiones.save(s));
     }
 
-    // ---------- Acciones sobre una sesión ----------
-
-    // El tutor acepta o rechaza una solicitud que le hicieron a él.
+  
     @Transactional
     public SesionResponse aceptar(String emailTutor, Long id) {
         SesionTutoria s = buscarSesionDelTutor(emailTutor, id);
@@ -154,8 +142,7 @@ public class SesionTutoriaService {
         return cambiarEstado(s, EstadoSesion.CONCLUIDA);
     }
 
-    // Puede cancelar el estudiante que la pidió o el tutor que la atiende,
-    // pero solo si faltan 2 horas o más para que empiece.
+   
     @Transactional
     public SesionResponse cancelar(String email, Long id) {
         SesionTutoria s = buscarSesion(id);
@@ -163,11 +150,9 @@ public class SesionTutoriaService {
             throw new ReglaNegocioException(HttpStatus.FORBIDDEN,
                     "Solo el estudiante o el tutor de la sesión pueden cancelarla");
         }
-        // Primero se revisa que el estado permita cancelar...
         if (!s.getEstado().puedePasarA(EstadoSesion.CANCELADA)) {
             throw new ConflictoNegocioException("No se puede cancelar una sesión en estado " + s.getEstado());
         }
-        // ...y después la regla de las 2 horas.
         Duration faltante = Duration.between(LocalDateTime.now(reloj), s.getFechaHora());
         if (faltante.compareTo(Duration.ofHours(HORAS_MINIMAS_CANCELACION)) < 0) {
             throw new ReglaNegocioException(
@@ -176,14 +161,7 @@ public class SesionTutoriaService {
         return cambiarEstado(s, EstadoSesion.CANCELADA);
     }
 
-    // ---------- Reglas de negocio ----------
-
-    /**
-     * Dos sesiones [inicioA, finA) y [inicioB, finB) se traslapan si
-     * inicioA < finB y inicioB < finA (misma fórmula que en disponibilidad).
-     * Una que termina a las 10:00 y otra que empieza a las 10:00 NO se traslapan.
-     * Como ninguna sesión pasa de medianoche, basta con revisar las sesiones de ese día.
-     */
+   
     private void validarSinTraslape(Long tutorId, Long estudianteId,
                                     LocalDateTime inicio, LocalDateTime fin) {
         LocalDateTime desde = inicio.toLocalDate().atStartOfDay();
@@ -207,7 +185,6 @@ public class SesionTutoriaService {
         return inicio.isBefore(existente.getFechaFin()) && existente.getFechaHora().isBefore(fin);
     }
 
-    // Aplica la transición solo si la máquina de estados la permite.
     private SesionResponse cambiarEstado(SesionTutoria s, EstadoSesion destino) {
         if (!s.getEstado().puedePasarA(destino)) {
             throw new ConflictoNegocioException(
@@ -218,7 +195,6 @@ public class SesionTutoriaService {
         return SesionResponse.de(s);
     }
 
-    // ---------- Auxiliares ----------
 
     private Usuario buscarUsuario(String email) {
         return usuarios.findByEmail(email)
@@ -230,7 +206,6 @@ public class SesionTutoriaService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Sesión no encontrada: " + id));
     }
 
-    // Busca la sesión y revisa que el tutor que hace la acción sea el dueño de la sesión.
     private SesionTutoria buscarSesionDelTutor(String emailTutor, Long id) {
         SesionTutoria s = buscarSesion(id);
         if (!esElTutor(s, emailTutor)) {

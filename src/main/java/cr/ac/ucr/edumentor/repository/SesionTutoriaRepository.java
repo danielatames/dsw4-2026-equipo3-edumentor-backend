@@ -28,10 +28,7 @@ public interface SesionTutoriaRepository extends JpaRepository<SesionTutoria, Lo
   @EntityGraph(attributePaths = { "estudiante", "tutor", "materia" })
   List<SesionTutoria> findAllByOrderByFechaHoraDesc();
 
-  // Sesiones de un tutor que empiezan dentro de un rango (se usa con el día
-  // completo)
-  // y que están en alguno de los estados indicados. Sirve para detectar
-  // traslapes.
+
   @Query("""
       SELECT s FROM SesionTutoria s
       WHERE s.tutor.id = :tutorId
@@ -44,8 +41,7 @@ public interface SesionTutoriaRepository extends JpaRepository<SesionTutoria, Lo
       @Param("desde") LocalDateTime desde,
       @Param("hasta") LocalDateTime hasta);
 
-  // Lo mismo pero del lado del estudiante (un estudiante tampoco puede estar en
-  // dos sesiones a la vez).
+  
   @Query("""
       SELECT s FROM SesionTutoria s
       WHERE s.estudiante.id = :estudianteId

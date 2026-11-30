@@ -34,8 +34,7 @@ public class DisponibilidadTutorController {
         return disponibilidades.listarPorTutor(tutorId);
     }
 
-    // Escritura: solo el TUTOR, y siempre sobre sus propios bloques.
-    // authentication.getName() es el email que viene dentro del JWT.
+    
     @GetMapping("/mias")
     @PreAuthorize("hasRole('TUTOR')")
     public List<DisponibilidadResponse> listarMias(Authentication authentication) {

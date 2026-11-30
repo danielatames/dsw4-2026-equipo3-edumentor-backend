@@ -13,7 +13,6 @@ public interface MateriaRepository extends JpaRepository<Materia, Long> {
 
     boolean existsByCodigoMateriaAndIdNot(String codigoMateria, Long id);
 
-    // Los filtros son opcionales: si llegan en null no se aplican.
     @Query("""
             SELECT m FROM Materia m
             WHERE (:carrera IS NULL OR LOWER(m.carrera) = LOWER(:carrera))

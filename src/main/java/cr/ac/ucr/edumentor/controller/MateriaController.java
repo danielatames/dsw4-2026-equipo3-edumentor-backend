@@ -20,7 +20,7 @@ public class MateriaController {
         this.materias = materias;
     }
 
-    // Lectura: cualquier usuario autenticado (lo exige SecurityConfig).
+    // Lectura: cualquier usuario autenticado 
     @GetMapping
     public PaginaResponse<MateriaResponse> listar(
             @RequestParam(required = false) String carrera,

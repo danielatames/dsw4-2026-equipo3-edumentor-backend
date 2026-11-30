@@ -74,7 +74,6 @@ class SesionTutoriaServiceTest {
 
     @BeforeEach
     void preparar() {
-        // El servicio se armo a mano porque necesita el reloj fijo
         Clock relojFijo = Clock.fixed(AHORA.atZone(ZONA).toInstant(), ZONA);
         servicio = new SesionTutoriaService(sesiones, usuarios, materias, disponibilidades, relojFijo);
 
@@ -86,48 +85,39 @@ class SesionTutoriaServiceTest {
         materia.setNombreMateria("Bases de Datos II");
     }
 
-    // ---------- Los 2 escenarios mínimos del enunciado ----------
 
     @Test
     void solicitarRechazaSesionQueSeTraslapaConOtraDelTutor() {
-        // Dado: el tutor tiene disponibilidad, pero ya tiene una sesión aceptada de
-        // 08:00 a 09:00
+       
         prepararSolicitudValida();
         when(disponibilidades.estaDisponible(2L, LocalDateTime.of(2026, 11, 23, 8, 30), 60))
                 .thenReturn(true);
         when(sesiones.buscarDelTutorEnRango(eq(2L), any(), any(), any()))
                 .thenReturn(List.of(sesion(10L, EstadoSesion.ACEPTADA, LUNES_8AM, 60)));
 
-        // Cuando: el estudiante pide una de 08:30 a 09:30 (choca con la anterior)
         var req = new SesionRequest(2L, 1L, LocalDateTime.of(2026, 11, 23, 8, 30), 60, Modalidad.PRESENCIAL, "Repaso");
 
-        // Entonces: se rechaza con conflicto y no se guarda nada
         assertThrows(ConflictoNegocioException.class, () -> servicio.solicitar(EMAIL_ESTUDIANTE, req));
         verify(sesiones, never()).save(any());
     }
 
     @Test
     void solicitarGuardaSesionCuandoHayDisponibilidadYNoHayTraslape() {
-        // Dado: el tutor tiene disponibilidad y no tiene otras sesiones ese día
         prepararSolicitudValida();
         when(disponibilidades.estaDisponible(2L, LUNES_8AM, 60)).thenReturn(true);
         when(sesiones.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        // Cuando: el estudiante pide el lunes de 08:00 a 09:00
         var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, Modalidad.PRESENCIAL, "Repaso de JOINs");
         SesionResponse r = servicio.solicitar(EMAIL_ESTUDIANTE, req);
 
-        // Entonces: se guarda en estado SOLICITADA con los datos correctos
         assertEquals(EstadoSesion.SOLICITADA, r.estado());
         assertEquals(LUNES_8AM, r.fechaHora());
         assertEquals(LUNES_8AM.plusMinutes(60), r.fechaFin());
         verify(sesiones).save(any(SesionTutoria.class));
     }
 
-    // ---------- Otras reglas importantes ----------
     @Test
     void solicitarAceptaSesionQueEmpiezaJustoCuandoTerminaOtra() {
-        // Dado: el tutor tiene una sesión de 08:00 a 09:00
         prepararSolicitudValida();
         when(disponibilidades.estaDisponible(2L, LocalDateTime.of(2026, 11, 23, 9, 0), 60))
                 .thenReturn(true);
@@ -135,26 +125,21 @@ class SesionTutoriaServiceTest {
                 .thenReturn(List.of(sesion(10L, EstadoSesion.ACEPTADA, LUNES_8AM, 60)));
         when(sesiones.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        // Cuando: pide una de 09:00 a 10:00 (empieza justo cuando termina la otra)
         var req = new SesionRequest(2L, 1L, LocalDateTime.of(2026, 11, 23, 9, 0), 60, Modalidad.PRESENCIAL, null);
 
-        // Entonces: no hay traslape y se guarda
         assertDoesNotThrow(() -> servicio.solicitar(EMAIL_ESTUDIANTE, req));
         verify(sesiones).save(any(SesionTutoria.class));
     }
 
     @Test
     void solicitarGuardaLaModalidadElegida() {
-        // Dado: el tutor tiene disponibilidad y no hay traslapes
         prepararSolicitudValida();
         when(disponibilidades.estaDisponible(2L, LUNES_8AM, 60)).thenReturn(true);
         when(sesiones.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        // Cuando: el estudiante pide una sesión VIRTUAL
         var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, Modalidad.VIRTUAL, "Repaso");
         SesionResponse r = servicio.solicitar(EMAIL_ESTUDIANTE, req);
 
-        // Entonces: la modalidad llega a la entidad guardada y a la respuesta
         assertEquals(Modalidad.VIRTUAL, r.modalidad());
         ArgumentCaptor<SesionTutoria> guardada = ArgumentCaptor.forClass(SesionTutoria.class);
         verify(sesiones).save(guardada.capture());
@@ -189,7 +174,6 @@ class SesionTutoriaServiceTest {
     void solicitarRechazaFechaEnElPasado() {
         when(usuarios.findByEmail(EMAIL_ESTUDIANTE)).thenReturn(Optional.of(estudiante));
 
-        // Ayer, con respecto al reloj fijo
         var req = new SesionRequest(2L, 1L, AHORA.minusDays(1), 60, Modalidad.PRESENCIAL, null);
 
         assertThrows(ReglaNegocioException.class, () -> servicio.solicitar(EMAIL_ESTUDIANTE, req));
@@ -198,12 +182,10 @@ class SesionTutoriaServiceTest {
 
     @Test
     void cancelarRechazaSiFaltanMenosDeDosHoras() {
-        // Dado: una sesión aceptada que empieza a las 11:30 y "ahora" son las 10:00
-        // (falta 1h30)
+       
         SesionTutoria s = sesion(5L, EstadoSesion.ACEPTADA, AHORA.plusMinutes(90), 60);
         when(sesiones.findById(5L)).thenReturn(Optional.of(s));
 
-        // Entonces: no deja cancelar y el estado no cambia
         ReglaNegocioException ex = assertThrows(ReglaNegocioException.class,
                 () -> servicio.cancelar(EMAIL_ESTUDIANTE, 5L));
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
@@ -213,7 +195,6 @@ class SesionTutoriaServiceTest {
 
     @Test
     void cancelarPermiteSiFaltanExactamenteDosHoras() {
-        // Dado: una sesión que empieza a las 12:00 (faltan justo 2 horas)
         SesionTutoria s = sesion(5L, EstadoSesion.ACEPTADA, AHORA.plusHours(2), 60);
         when(sesiones.findById(5L)).thenReturn(Optional.of(s));
 
@@ -246,7 +227,6 @@ class SesionTutoriaServiceTest {
 
     @Test
     void noSePuedeConcluirUnaSesionQueNoHaIniciado() {
-        // SOLICITADA -> CONCLUIDA no es una transición válida
         SesionTutoria s = sesion(5L, EstadoSesion.SOLICITADA, AHORA.plusDays(2), 60);
         when(sesiones.findById(5L)).thenReturn(Optional.of(s));
 
@@ -271,15 +251,12 @@ class SesionTutoriaServiceTest {
         assertTrue(EstadoSesion.ACEPTADA.puedePasarA(EstadoSesion.EN_CURSO));
         assertTrue(EstadoSesion.EN_CURSO.puedePasarA(EstadoSesion.CONCLUIDA));
         assertFalse(EstadoSesion.EN_CURSO.puedePasarA(EstadoSesion.CANCELADA));
-        // Los estados finales no tienen salida
         assertFalse(EstadoSesion.CONCLUIDA.puedePasarA(EstadoSesion.ACEPTADA));
         assertFalse(EstadoSesion.RECHAZADA.puedePasarA(EstadoSesion.ACEPTADA));
         assertFalse(EstadoSesion.CANCELADA.puedePasarA(EstadoSesion.SOLICITADA));
     }
 
-    // ---------- Métodos auxiliares para armar los datos de prueba ----------
-
-    // Deja listos los mocks que usa cualquier solicitud válida
+   
     private void prepararSolicitudValida() {
         when(usuarios.findByEmail(EMAIL_ESTUDIANTE)).thenReturn(Optional.of(estudiante));
         when(usuarios.findById(2L)).thenReturn(Optional.of(tutor));
