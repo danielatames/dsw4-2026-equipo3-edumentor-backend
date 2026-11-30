@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -29,6 +30,7 @@ import cr.ac.ucr.edumentor.exception.ConflictoNegocioException;
 import cr.ac.ucr.edumentor.exception.ReglaNegocioException;
 import cr.ac.ucr.edumentor.model.EstadoSesion;
 import cr.ac.ucr.edumentor.model.Materia;
+import cr.ac.ucr.edumentor.model.Modalidad;
 import cr.ac.ucr.edumentor.model.Rol;
 import cr.ac.ucr.edumentor.model.SesionTutoria;
 import cr.ac.ucr.edumentor.model.Usuario;
@@ -97,7 +99,7 @@ class SesionTutoriaServiceTest {
                 .thenReturn(List.of(sesion(10L, EstadoSesion.ACEPTADA, LUNES_8AM, 60)));
 
         // Cuando: el estudiante pide una de 08:30 a 09:30 (choca con la anterior)
-        var req = new SesionRequest(2L, 1L, LocalDateTime.of(2026, 11, 23, 8, 30), 60, "Repaso");
+        var req = new SesionRequest(2L, 1L, LocalDateTime.of(2026, 11, 23, 8, 30), 60, Modalidad.PRESENCIAL, "Repaso");
 
         // Entonces: se rechaza con conflicto y no se guarda nada
         assertThrows(ConflictoNegocioException.class, () -> servicio.solicitar(EMAIL_ESTUDIANTE, req));
@@ -112,7 +114,7 @@ class SesionTutoriaServiceTest {
         when(sesiones.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Cuando: el estudiante pide el lunes de 08:00 a 09:00
-        var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, "Repaso de JOINs");
+        var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, Modalidad.PRESENCIAL, "Repaso de JOINs");
         SesionResponse r = servicio.solicitar(EMAIL_ESTUDIANTE, req);
 
         // Entonces: se guarda en estado SOLICITADA con los datos correctos
@@ -134,7 +136,7 @@ class SesionTutoriaServiceTest {
         when(sesiones.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Cuando: pide una de 09:00 a 10:00 (empieza justo cuando termina la otra)
-        var req = new SesionRequest(2L, 1L, LocalDateTime.of(2026, 11, 23, 9, 0), 60, null);
+        var req = new SesionRequest(2L, 1L, LocalDateTime.of(2026, 11, 23, 9, 0), 60, Modalidad.PRESENCIAL, null);
 
         // Entonces: no hay traslape y se guarda
         assertDoesNotThrow(() -> servicio.solicitar(EMAIL_ESTUDIANTE, req));
@@ -142,11 +144,40 @@ class SesionTutoriaServiceTest {
     }
 
     @Test
+    void solicitarGuardaLaModalidadElegida() {
+        // Dado: el tutor tiene disponibilidad y no hay traslapes
+        prepararSolicitudValida();
+        when(disponibilidades.estaDisponible(2L, LUNES_8AM, 60)).thenReturn(true);
+        when(sesiones.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Cuando: el estudiante pide una sesión VIRTUAL
+        var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, Modalidad.VIRTUAL, "Repaso");
+        SesionResponse r = servicio.solicitar(EMAIL_ESTUDIANTE, req);
+
+        // Entonces: la modalidad llega a la entidad guardada y a la respuesta
+        assertEquals(Modalidad.VIRTUAL, r.modalidad());
+        ArgumentCaptor<SesionTutoria> guardada = ArgumentCaptor.forClass(SesionTutoria.class);
+        verify(sesiones).save(guardada.capture());
+        assertEquals(Modalidad.VIRTUAL, guardada.getValue().getModalidad());
+    }
+
+    @Test
+    void solicitarGuardaModalidadPresencial() {
+        prepararSolicitudValida();
+        when(disponibilidades.estaDisponible(2L, LUNES_8AM, 60)).thenReturn(true);
+        when(sesiones.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, Modalidad.PRESENCIAL, null);
+
+        assertEquals(Modalidad.PRESENCIAL, servicio.solicitar(EMAIL_ESTUDIANTE, req).modalidad());
+    }
+
+    @Test
     void solicitarRechazaSiElTutorNoTieneDisponibilidad() {
         prepararSolicitudValida();
         when(disponibilidades.estaDisponible(2L, LUNES_8AM, 60)).thenReturn(false);
 
-        var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, null);
+        var req = new SesionRequest(2L, 1L, LUNES_8AM, 60, Modalidad.PRESENCIAL, null);
 
         ReglaNegocioException ex = assertThrows(ReglaNegocioException.class,
                 () -> servicio.solicitar(EMAIL_ESTUDIANTE, req));
@@ -159,7 +190,7 @@ class SesionTutoriaServiceTest {
         when(usuarios.findByEmail(EMAIL_ESTUDIANTE)).thenReturn(Optional.of(estudiante));
 
         // Ayer, con respecto al reloj fijo
-        var req = new SesionRequest(2L, 1L, AHORA.minusDays(1), 60, null);
+        var req = new SesionRequest(2L, 1L, AHORA.minusDays(1), 60, Modalidad.PRESENCIAL, null);
 
         assertThrows(ReglaNegocioException.class, () -> servicio.solicitar(EMAIL_ESTUDIANTE, req));
         verify(sesiones, never()).save(any());

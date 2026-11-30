@@ -57,12 +57,18 @@ classDiagram
         +puedePasarA(EstadoSesion destino) boolean
         +ocupaHorario() boolean
     }
+    class Modalidad {
+        <<enumeration>>
+        VIRTUAL
+        PRESENCIAL
+    }
     class SesionRequest {
         <<DTO>>
         +Long tutorId
         +Long materiaId
         +LocalDateTime fechaHora
         +Integer duracionMinutos
+        +Modalidad modalidad
         +String tema
     }
     class SesionResponse {
@@ -78,6 +84,7 @@ classDiagram
         +LocalDateTime fechaFin
         +int duracionMinutos
         +EstadoSesion estado
+        +Modalidad modalidad
         +String tema
     }
 
@@ -90,4 +97,6 @@ classDiagram
     SesionTutoriaService ..> EstadoSesion : valida transiciones
     SesionTutoriaService ..> SesionResponse : crea
     SesionTutoriaRepository ..> SesionTutoria : gestiona
+    SesionRequest ..> Modalidad
+    SesionResponse ..> Modalidad
     SesionResponse ..> SesionTutoria : se construye desde

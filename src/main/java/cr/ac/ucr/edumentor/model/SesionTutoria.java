@@ -48,6 +48,11 @@ public class SesionTutoria {
     @Column(nullable = false, length = 20)
     private EstadoSesion estado = EstadoSesion.SOLICITADA;
 
+    // VIRTUAL o PRESENCIAL. Se guarda como texto para que la BD sea legible.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Modalidad modalidad;
+
     @Column(length = 300)
     private String tema;
 
@@ -113,6 +118,14 @@ public class SesionTutoria {
 
     public void setEstado(EstadoSesion estado) {
         this.estado = estado;
+    }
+
+    public Modalidad getModalidad() {
+        return modalidad;
+    }
+
+    public void setModalidad(Modalidad modalidad) {
+        this.modalidad = modalidad;
     }
 
     public String getTema() {

@@ -36,6 +36,7 @@ erDiagram
         TIMESTAMP fecha_hora "NOT NULL, inicio de la sesion"
         INT duracion_minutos "NOT NULL, entre 30 y 180"
         VARCHAR_20 estado "NOT NULL: SOLICITADA, ACEPTADA, RECHAZADA, CANCELADA, EN_CURSO, CONCLUIDA, EVALUADA"
+        VARCHAR_20 modalidad "NOT NULL: VIRTUAL, PRESENCIAL"
         VARCHAR_300 tema
         TIMESTAMP fecha_creacion "NOT NULL"
     }

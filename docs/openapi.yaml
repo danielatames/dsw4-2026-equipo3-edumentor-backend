@@ -146,9 +146,10 @@ paths:
       tags: [Sesiones]
       summary: Solicitar una sesión (solo ESTUDIANTE)
       description: >
-        Crea la sesión en estado SOLICITADA. Valida que la fecha sea futura,
-        que la sesión quepa en un bloque de disponibilidad del tutor y que no se
-        traslape con otra sesión activa del tutor ni del estudiante.
+        Crea la sesión en estado SOLICITADA. La modalidad (VIRTUAL o PRESENCIAL)
+        es obligatoria. Valida que la fecha sea futura, que la sesión quepa en un
+        bloque de disponibilidad del tutor y que no se traslape con otra sesión
+        activa del tutor ni del estudiante.
       requestBody:
         required: true
         content:
@@ -163,7 +164,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/SesionResponse'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: >
+            Datos inválidos: campos obligatorios vacíos (incluida la modalidad),
+            duración fuera de rango o una modalidad distinta de VIRTUAL y PRESENCIAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -969,9 +976,15 @@ components:
         CONCLUIDA=COMPLETED, EVALUADA=REVIEWED.
       enum: [SOLICITADA, ACEPTADA, RECHAZADA, CANCELADA, EN_CURSO, CONCLUIDA, EVALUADA]
 
+    Modalidad:
+      type: string
+      description: Forma en que se imparte la sesión de tutoría.
+      enum: [VIRTUAL, PRESENCIAL]
+      example: VIRTUAL
+
     SesionRequest:
       type: object
-      required: [tutorId, materiaId, fechaHora, duracionMinutos]
+      required: [tutorId, materiaId, fechaHora, duracionMinutos, modalidad]
       properties:
         tutorId:
           type: integer
@@ -993,6 +1006,8 @@ components:
           minimum: 30
           maximum: 180
           example: 60
+        modalidad:
+          $ref: '#/components/schemas/Modalidad'
         tema:
           type: string
           maxLength: 300
@@ -1029,6 +1044,8 @@ components:
           type: integer
         estado:
           $ref: '#/components/schemas/EstadoSesion'
+        modalidad:
+          $ref: '#/components/schemas/Modalidad'
         tema:
           type: string
           nullable: true

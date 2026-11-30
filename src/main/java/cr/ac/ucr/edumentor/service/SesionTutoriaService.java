@@ -120,6 +120,7 @@ public class SesionTutoriaService {
         s.setMateria(materia);
         s.setFechaHora(inicio);
         s.setDuracionMinutos(req.duracionMinutos());
+        s.setModalidad(req.modalidad());
         s.setTema(req.tema());
         s.setEstado(EstadoSesion.SOLICITADA);
         s.setFechaCreacion(LocalDateTime.now(reloj));
